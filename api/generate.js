@@ -27,14 +27,14 @@ function parseInput(rawBody) {
   return { ok: true, value: { topic, type: body.type, mood: body.mood, language: body.language } }
 }
 
-async function callGroq(apiKey, messages) {
+async function callGroq(key, messages) {
   let groqRes
   try {
     groqRes = await fetch(GROQ_API_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
+        Authorization: `Bearer ${key}`,
       },
       body: JSON.stringify({
         model: MODEL,
@@ -51,7 +51,7 @@ async function callGroq(apiKey, messages) {
   }
 
   if (groqRes.status === 401 || groqRes.status === 403) {
-    const err = new Error('Server is not configured correctly.')
+    const err = new Error('Server is not configured: API key rejected.')
     err.status = 500
     throw err
   }
@@ -84,9 +84,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed.' })
   }
 
-  const apiKey = process.env.GROQ_API_KEY
-  if (!apiKey) {
-    return res.status(500).json({ error: 'Server is not configured correctly.' })
+  const key = process.env.GROQ_API_KEY?.trim()
+  if (!key) {
+    return res.status(500).json({ error: 'Server is not configured: API key missing.' })
   }
 
   const inputCheck = parseInput(req.body)
@@ -101,7 +101,7 @@ export default async function handler(req, res) {
 
   try {
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      const rawContent = await callGroq(apiKey, messages)
+      const rawContent = await callGroq(key, messages)
       const cleaned = rawContent.replace(/```(?:json)?\s*/gi, '').replace(/```/g, '').trim()
 
       let validationError = 'Response was empty.'
