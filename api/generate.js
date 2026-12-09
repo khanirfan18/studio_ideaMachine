@@ -109,7 +109,8 @@ export default async function handler(req, res) {
         try {
           const check = validateIdeas(JSON.parse(cleaned))
           if (check.ok) {
-            return res.status(200).json(check.value)
+            const hashtags = check.value.hashtags.filter((tag) => !/\d{4}/.test(tag))
+            return res.status(200).json({ ...check.value, hashtags })
           }
           validationError = check.error
         } catch {
